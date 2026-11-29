@@ -8,3 +8,7 @@ spike/.env
 # Secrets: never commit
 .env
 .env.*
+
+# Directory submission tool: kept local, never pushed
+launch/directories/
+test/submit.test.ts
