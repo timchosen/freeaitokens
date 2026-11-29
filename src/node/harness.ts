@@ -49,8 +49,12 @@ export function launchSpec(tool: LaunchTool, port: number, token: string, args: 
       // flag, variable or other file for that. Its own model names work: the endpoint answers any of them.
       return { cmd: 'agy', args, env: { GOOGLE_GEMINI_BASE_URL: base, GEMINI_API_KEY: token }, settings: { path: agySettingsPath(), set: { modelProvider: 'gemini' } } };
     case 'openmausbot':
-      // Its chat engine reads an OpenAI-compatible provider from these; pick "OpenAI-compatible" in a bot's model picker.
-      return { cmd: 'openmausbot', args, env: { OPENAI_COMPAT_URL: `${base}/v1`, OPENAI_COMPAT_API_KEY: token } };
+      // Its Claude Code bots (which keep their terminal) inherit ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN, unless a
+      // bot has its own account folder or endpoint. Its chat engine ("OpenAI-compatible" in the model picker) reads the other two.
+      return { cmd: 'openmausbot', args, env: {
+        ANTHROPIC_BASE_URL: base, ANTHROPIC_AUTH_TOKEN: token, CLAUDE_CODE_MAX_CONTEXT_TOKENS: '200000',
+        OPENAI_COMPAT_URL: `${base}/v1`, OPENAI_COMPAT_API_KEY: token,
+      } };
   }
   if (tool === 'claude') {
     const label = use === 'free' ? 'FreeAITokens' : use;
@@ -158,9 +162,11 @@ export function manualSetup(tool: string, port: number, token: string): string {
     `  URL:     ${v1}`, `  API key: ${token}`, '  Turn on tool calling, then Test Connection and pick the model "free".', keep,
   ].join('\n');
   if (tool === 'openmausbot') return [
-    'In OpenMausBot, open Settings, then Connections, then Model providers:',
-    `  OpenAI-compatible base URL: ${v1}`, `  OpenAI-compatible API key:  ${token}`,
-    '  Press Test, then pick "OpenAI-compatible" in a bot\'s model picker. Or start it with: freeaitokens openmausbot', keep,
+    'Easiest: start it with `freeaitokens openmausbot`; its Claude Code bots then use free models and keep their terminal.',
+    'Or, in OpenMausBot, Settings, then AI, then Providers, Claude, Add endpoint (bots keep their terminal):',
+    `  Base URL: http://127.0.0.1:${port}`, `  Token:    ${token}`, '  Model:    leave empty',
+    'Or Settings, then Connections, then Model providers (chat only, no terminal):',
+    `  OpenAI-compatible base URL: ${v1}`, `  OpenAI-compatible API key:  ${token}`, keep,
   ].join('\n');
   if (tool === 'vscode') return [
     'In VS Code, open the Language Models editor, choose Add Models, then Custom Endpoint:',

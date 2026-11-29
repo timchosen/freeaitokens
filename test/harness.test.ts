@@ -155,11 +155,15 @@ test('agy spec points Antigravity CLI at the root and asks for modelProvider gem
   assert.deepEqual(s.settings, { path: agySettingsPath(), set: { modelProvider: 'gemini' } });
 });
 
-test('openmausbot spec gives its chat engine the OpenAI-compatible endpoint and token', () => {
+test('openmausbot spec points its Claude Code bots and its chat engine at the endpoint', () => {
   const s = launchSpec('openmausbot', 4949, TOKEN, []);
   assert.equal(s.cmd, 'openmausbot');
+  assert.equal(s.env.ANTHROPIC_BASE_URL, 'http://127.0.0.1:4949');
+  assert.equal(s.env.ANTHROPIC_AUTH_TOKEN, TOKEN);
+  assert.equal(s.env.ANTHROPIC_API_KEY, undefined);
   assert.equal(s.env.OPENAI_COMPAT_URL, 'http://127.0.0.1:4949/v1');
   assert.equal(s.env.OPENAI_COMPAT_API_KEY, TOKEN);
+  assert.match(manualSetup('openmausbot', 4949, TOKEN), /Base URL: http:\/\/127\.0\.0\.1:4949\n/);
   assert.match(manualSetup('openmausbot', 4949, TOKEN), /OpenAI-compatible base URL: http:\/\/127\.0\.0\.1:4949\/v1/);
 });
 
