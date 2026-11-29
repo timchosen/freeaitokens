@@ -51,6 +51,7 @@
   "note_qwen": "Agen coding dari Qwen",
   "note_kilo": "Agen coding open source",
   "note_aider": "Pair programming di terminalmu",
+  "note_openmausbot": "Bot open-source di komputermu sendiri",
   "prov_title": "Penyedia",
   "prov_lead": "Setiap penyedia yang kamu tambah memberimu lebih banyak pemakaian gratis. Kunci disimpan di keychain komputermu.",
   "status_ready": "Siap",

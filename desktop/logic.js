@@ -108,6 +108,7 @@ const INSTALL = {
   codex: 'npm install -g @openai/codex',
   gemini: 'npm install -g @google/gemini-cli',
   qwen: 'npm install -g @qwen-code/qwen-code',
+  openmausbot: 'npm install -g openmausbot',
 };
 
 // A script that opens the tool in a terminal with FreeAITokens' settings (.command on Mac, .cmd on Windows, .sh on Linux).

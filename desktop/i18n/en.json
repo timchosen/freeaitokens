@@ -51,6 +51,7 @@
   "note_qwen": "Qwen's coding agent",
   "note_kilo": "Open-source coding agent",
   "note_aider": "Pair programming in your terminal",
+  "note_openmausbot": "Open-source bots on your own machine",
   "prov_title": "Providers",
   "prov_lead": "Each provider you add gives you more free use. Keys stay in your computer's keychain.",
   "status_ready": "Ready",

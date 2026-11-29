@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { launchSpec, setupFile, undoSetup, manualSetup } from '../src/node/harness.ts';
+import { launchSpec, setupFile, undoSetup, manualSetup, patchSettings, restoreSettings, agySettingsPath } from '../src/node/harness.ts';
 
 const TOKEN = 'ft-' + '0'.repeat(32);
 const tmp = () => join(mkdtempSync(join(tmpdir(), 'ft-h-')), 'opencode.json');
@@ -144,4 +144,45 @@ test('a chosen provider is passed to the tool as its model name', () => {
   assert.ok(launchSpec('codex', 4949, TOKEN, [], '', 'groq').args.includes('model="groq"'));
   assert.deepEqual(launchSpec('aider', 4949, TOKEN, [], '', 'groq').args.slice(0, 2), ['--model', 'openai/groq']);
   assert.equal(launchSpec('gemini', 4949, TOKEN, [], '/tmp/x', 'groq').env.GEMINI_MODEL, 'groq');
+});
+
+test('agy spec points Antigravity CLI at the root and asks for modelProvider gemini in its own settings', () => {
+  const s = launchSpec('agy', 4949, TOKEN, ['-p', 'hi']);
+  assert.equal(s.cmd, 'agy');
+  assert.deepEqual(s.args, ['-p', 'hi']);
+  assert.equal(s.env.GOOGLE_GEMINI_BASE_URL, 'http://127.0.0.1:4949');
+  assert.equal(s.env.GEMINI_API_KEY, TOKEN);
+  assert.deepEqual(s.settings, { path: agySettingsPath(), set: { modelProvider: 'gemini' } });
+});
+
+test('openmausbot spec gives its chat engine the OpenAI-compatible endpoint and token', () => {
+  const s = launchSpec('openmausbot', 4949, TOKEN, []);
+  assert.equal(s.cmd, 'openmausbot');
+  assert.equal(s.env.OPENAI_COMPAT_URL, 'http://127.0.0.1:4949/v1');
+  assert.equal(s.env.OPENAI_COMPAT_API_KEY, TOKEN);
+  assert.match(manualSetup('openmausbot', 4949, TOKEN), /OpenAI-compatible base URL: http:\/\/127\.0\.0\.1:4949\/v1/);
+});
+
+test('patchSettings sets keys for a session and restoreSettings puts the original back, even after a crashed session', () => {
+  const f = tmp();
+  writeFileSync(f, '{"theme":"dark","modelProvider":""}');
+  patchSettings(f, { modelProvider: 'gemini' });
+  assert.deepEqual(JSON.parse(readFileSync(f, 'utf8')), { theme: 'dark', modelProvider: 'gemini' });
+  patchSettings(f, { modelProvider: 'gemini' }); // a second session before the first restored
+  assert.equal(restoreSettings(f), true);
+  assert.equal(readFileSync(f, 'utf8'), '{"theme":"dark","modelProvider":""}');
+  assert.equal(restoreSettings(f), false);
+});
+
+test('patchSettings creates a missing file and restoreSettings removes it; bad JSON is left alone', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'ft-h-')), 'sub', 'settings.json');
+  patchSettings(f, { modelProvider: 'gemini' });
+  assert.equal(JSON.parse(readFileSync(f, 'utf8')).modelProvider, 'gemini');
+  restoreSettings(f);
+  assert.equal(existsSync(f), false);
+  const bad = tmp();
+  writeFileSync(bad, '{ // comment');
+  assert.throws(() => patchSettings(bad, { modelProvider: 'gemini' }), /not valid JSON/);
+  assert.equal(readFileSync(bad, 'utf8'), '{ // comment');
+  assert.equal(restoreSettings(bad), false);
 });

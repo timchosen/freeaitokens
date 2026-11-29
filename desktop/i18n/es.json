@@ -51,6 +51,7 @@
   "note_qwen": "El agente de programación de Qwen",
   "note_kilo": "Agente de programación de código abierto",
   "note_aider": "Programación en pareja en tu terminal",
+  "note_openmausbot": "Bots de código abierto en tu propio equipo",
   "prov_title": "Proveedores",
   "prov_lead": "Cada proveedor que añades te da más uso gratis. Las claves se quedan en el llavero de tu ordenador.",
   "status_ready": "Listo",

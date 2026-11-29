@@ -14,7 +14,7 @@ import { currentCatalogue, updateCatalogue } from 'freeaitokens/dist/node/remote
 import { openKeyStore } from 'freeaitokens/dist/node/keys.js';
 import { localToken, saveState, loadState, stateDir } from 'freeaitokens/dist/node/state.js';
 import { validateKey, keySteps, connectOpenRouter } from 'freeaitokens/dist/node/add.js';
-import { launchSpec, LAUNCH_TOOLS } from 'freeaitokens/dist/node/harness.js';
+import { launchSpec, LAUNCH_TOOLS, CLI_ONLY_TOOLS } from 'freeaitokens/dist/node/harness.js';
 import { route, NoCapacityError } from 'freeaitokens/dist/core/orchestrator.js';
 import { routeMedia, NoProviderError } from 'freeaitokens/dist/core/media.js';
 import { allowedUrl, choices, menuTemplate, providerRows, cleanMessages, launchFile, modelOptions, narrowTo, newerVersion, usageSummary, pickLang, imageOptions, imageFrom, imageType, privateAddress, mediaOptions, guessKind, sortedKind, audioType, pcmToWav, pickRelease, docMessage, joinUsers, voiceSetup, modelRows } from './logic.js';
@@ -139,7 +139,7 @@ ipcMain.handle('connect', async (_e, id) => {
 ipcMain.handle('app:status', () => ({
   port: srv.port, reused: !ours(), endpoint: endpoint(),
   providers: providerRows(deps.catalogue, keys, deps.tracker),
-  tools: Object.entries(LAUNCH_TOOLS).map(([id, name]) => ({ id, name, note: strings[`note_${id}`] ?? '' })),
+  tools: Object.entries(LAUNCH_TOOLS).filter(([id]) => !CLI_ONLY_TOOLS.includes(id)).map(([id, name]) => ({ id, name, note: strings[`note_${id}`] ?? '' })),
   models: modelOptions(deps.catalogue, keys),
   catalogue: modelRows(deps.catalogue, keys, deps.tracker),
   images: imageOptions(deps.catalogue, keys),
@@ -197,7 +197,7 @@ ipcMain.handle('app:updates', async () => {
 // Links in answers and the download page open in the browser; only web addresses.
 ipcMain.handle('app:open', (_e, url) => { if (typeof url === 'string' && /^https?:\/\//.test(url)) void shell.openExternal(url); });
 ipcMain.handle('app:launch', async (_e, tool) => {
-  if (!Object.hasOwn(LAUNCH_TOOLS, tool)) return { ok: false, reason: 'unknown tool' };
+  if (!Object.hasOwn(LAUNCH_TOOLS, tool) || CLI_ONLY_TOOLS.includes(tool)) return { ok: false, reason: 'unknown tool' };
   try {
     const dir = stateDir();
     const spec = launchSpec(tool, srv.port, localToken(), [], dir);

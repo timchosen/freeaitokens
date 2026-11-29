@@ -2,9 +2,13 @@ import { readFileSync, writeFileSync, existsSync, copyFileSync, rmSync, mkdirSyn
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 
-export const LAUNCH_TOOLS = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI', goose: 'Goose', qwen: 'Qwen Code', kilo: 'Kilo Code', aider: 'Aider' } as const;
+export const LAUNCH_TOOLS = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI', goose: 'Goose', qwen: 'Qwen Code', kilo: 'Kilo Code', aider: 'Aider', agy: 'Antigravity CLI', openmausbot: 'OpenMausBot' } as const;
 export type LaunchTool = keyof typeof LAUNCH_TOOLS;
-export interface LaunchSpec { cmd: string; args: string[]; env: Record<string, string>; files?: Record<string, string> }
+// `settings`: keys set in the tool's own settings file for the session only (patchSettings / restoreSettings).
+export interface LaunchSpec { cmd: string; args: string[]; env: Record<string, string>; files?: Record<string, string>; settings?: { path: string; set: Record<string, unknown> } }
+// Their settings must be put back when the tool exits, which only the CLI launcher can do (the app hands the tool to a terminal).
+export const CLI_ONLY_TOOLS: readonly string[] = ['agy'];
+export const agySettingsPath = () => join(homedir(), '.gemini', 'antigravity-cli', 'settings.json');
 
 // Kilo (an OpenCode fork) reads an inline config layer from an env var, so nothing is written to disk.
 // OpenCode 2.x no longer reads that layer, so OpenCode uses `setup opencode` instead.
@@ -40,6 +44,13 @@ export function launchSpec(tool: LaunchTool, port: number, token: string, args: 
       return { cmd: 'aider', args: ['--model', `openai/${use}`, '--no-show-model-warnings', ...args], env: { OPENAI_API_BASE: `${base}/v1`, OPENAI_API_KEY: token } };
     case 'kilo':
       return { cmd: 'kilo', args, env: { KILO_CONFIG_CONTENT: inlineConfig(base, use), FREEAITOKENS_TOKEN: token } };
+    case 'agy':
+      // Antigravity CLI uses GEMINI_API_KEY only when its settings file says modelProvider "gemini", and has no
+      // flag, variable or other file for that. Its own model names work: the endpoint answers any of them.
+      return { cmd: 'agy', args, env: { GOOGLE_GEMINI_BASE_URL: base, GEMINI_API_KEY: token }, settings: { path: agySettingsPath(), set: { modelProvider: 'gemini' } } };
+    case 'openmausbot':
+      // Its chat engine reads an OpenAI-compatible provider from these; pick "OpenAI-compatible" in a bot's model picker.
+      return { cmd: 'openmausbot', args, env: { OPENAI_COMPAT_URL: `${base}/v1`, OPENAI_COMPAT_API_KEY: token } };
   }
   if (tool === 'claude') {
     const label = use === 'free' ? 'FreeAITokens' : use;
@@ -101,14 +112,35 @@ export function setupFile(tool: FileTool, port: number, token: string, configPat
 }
 
 export function undoSetup(tool: FileTool, configPath = defaultConfigPath(tool)): void {
-  const backup = backupOf(configPath);
-  const marker = createdMarkerOf(configPath);
-  if (existsSync(backup)) { copyFileSync(backup, configPath); rmSync(backup); return; }
-  if (existsSync(marker)) { rmSync(configPath, { force: true }); rmSync(marker); return; }
-  throw new Error(`Nothing to undo: no freeaitokens backup next to ${configPath}.`);
+  if (!restoreSettings(configPath)) throw new Error(`Nothing to undo: no freeaitokens backup next to ${configPath}.`);
 }
 
-export const MANUAL_TOOLS = ['zed', 'jetbrains', 'vscode', 'continue', 'cline', 'crush', 'roo', 'cursor'];
+// Puts the file back as it was before freeaitokens first changed it; false when there is nothing to restore.
+export function restoreSettings(path: string): boolean {
+  const backup = backupOf(path);
+  const marker = createdMarkerOf(path);
+  if (existsSync(backup)) { copyFileSync(backup, path); rmSync(backup); return true; }
+  if (existsSync(marker)) { rmSync(path, { force: true }); rmSync(marker); return true; }
+  return false;
+}
+
+// Sets a few keys in a tool's own JSON settings for one session. The first backup is kept, so after a crash
+// the next session still restores the user's original.
+export function patchSettings(path: string, set: Record<string, unknown>): void {
+  const exists = existsSync(path);
+  let config: any = {};
+  if (exists) {
+    try { config = JSON.parse(readFileSync(path, 'utf8')); } catch { throw new Error(`${path} is not valid JSON, so it was left unchanged.`); }
+    if (typeof config !== 'object' || config === null || Array.isArray(config)) throw new Error(`${path} is not a JSON object, so it was left unchanged.`);
+  }
+  if (!existsSync(backupOf(path)) && !existsSync(createdMarkerOf(path))) {
+    if (exists) copyFileSync(path, backupOf(path));
+    else { mkdirSync(dirname(path), { recursive: true }); writeFileSync(createdMarkerOf(path), ''); }
+  }
+  writeFileSync(path, JSON.stringify({ ...config, ...set }, null, 2) + '\n');
+}
+
+export const MANUAL_TOOLS = ['openmausbot', 'zed', 'jetbrains', 'vscode', 'continue', 'cline', 'crush', 'roo', 'cursor'];
 
 // Tools with no safe automatic setup: print what to paste.
 export function manualSetup(tool: string, port: number, token: string): string {
@@ -124,6 +156,11 @@ export function manualSetup(tool: string, port: number, token: string): string {
   if (tool === 'jetbrains') return [
     'In Settings | Tools | AI Assistant | Providers & API keys, add an OpenAI-compatible provider:',
     `  URL:     ${v1}`, `  API key: ${token}`, '  Turn on tool calling, then Test Connection and pick the model "free".', keep,
+  ].join('\n');
+  if (tool === 'openmausbot') return [
+    'In OpenMausBot, open Settings, then Connections, then Model providers:',
+    `  OpenAI-compatible base URL: ${v1}`, `  OpenAI-compatible API key:  ${token}`,
+    '  Press Test, then pick "OpenAI-compatible" in a bot\'s model picker. Or start it with: freeaitokens openmausbot', keep,
   ].join('\n');
   if (tool === 'vscode') return [
     'In VS Code, open the Language Models editor, choose Add Models, then Custom Endpoint:',

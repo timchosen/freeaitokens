@@ -10,7 +10,7 @@ import { startServer, keepServing, DEFAULT_PORT, type ServerHandle } from './ser
 import { loadState, saveState, localToken, stateDir } from './state.js';
 import { openKeyStore, type KeyStore } from './keys.js';
 import { runAdd, runList, runRemove } from './add.js';
-import { launchSpec, setupFile, undoSetup, manualSetup, LAUNCH_TOOLS, MANUAL_TOOLS, type LaunchTool } from './harness.js';
+import { launchSpec, setupFile, undoSetup, manualSetup, patchSettings, restoreSettings, LAUNCH_TOOLS, MANUAL_TOOLS, type LaunchTool } from './harness.js';
 import { currentCatalogue, updateCatalogue } from './remote.js';
 
 export const HELP = `freeaitokens: free AI from many providers' free tiers, on one local endpoint.
@@ -21,9 +21,10 @@ Usage:
   freeaitokens list            Show providers, key status and what is left today
   freeaitokens remove <id>     Delete a stored key
   freeaitokens <tool> [args]   Run a tool on free models, this session only:
-                               claude, codex, gemini, kilo, qwen, goose, aider
+                               claude, codex, agy, gemini, kilo, qwen, goose,
+                               aider, openmausbot
   freeaitokens setup opencode  Add freeaitokens to OpenCode's config (--undo restores it)
-  freeaitokens setup <tool>    Print settings for zed, jetbrains, vscode, continue, cline, crush, roo
+  freeaitokens setup <tool>    Print settings for openmausbot, zed, jetbrains, vscode, continue, cline, crush, roo
 
 Options:
   --port <n>       Port for the local endpoint (default ${DEFAULT_PORT})
@@ -80,7 +81,7 @@ export function banner(port: number, token: string, s: { keyless: number; keyed:
     `  Providers: ${s.keyless} need no key, ${s.keyed} use your keys (${s.backend === 'file' ? 'stored in a file' : 'system keychain'})`,
   );
   if (s.keyless + s.keyed > 0 && s.keyed === 0) lines.push('Next: run `freeaitokens add` to add a free key. Coding sessions need more than the no-key providers allow.');
-  lines.push('Use it: freeaitokens claude | codex | gemini | qwen | setup opencode  (more: freeaitokens --help)', 'Stop with Ctrl+C.');
+  lines.push('Use it: freeaitokens claude | codex | agy | qwen | setup opencode  (more: freeaitokens --help)', 'Stop with Ctrl+C.');
   return lines.join('\n');
 }
 
@@ -116,11 +117,15 @@ async function launch(tool: LaunchTool, a: Args, deps: RouteDeps): Promise<never
   const srv: ServerHandle = await startServer(deps, a.port);
   const spec = launchSpec(tool, srv.port, localToken(), a.rest, stateDir(), a.use ?? 'free');
   for (const [f, text] of Object.entries(spec.files ?? {})) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); }
+  if (spec.settings) {
+    try { patchSettings(spec.settings.path, spec.settings.set); } catch (e) { await srv.close(); return fail((e as Error).message); }
+  }
   const child = spawn(spec.cmd, spec.args, { stdio: 'inherit', env: { ...process.env, ...spec.env } });
   // A reused endpoint belongs to another session: take it over if that session ends first, and leave its state alone.
   const follow = srv.reused ? keepServing(deps, srv.port) : null;
   const done = async (code: number) => {
     if (!follow || follow.owns()) saveState(deps.tracker.state);
+    if (spec.settings) restoreSettings(spec.settings.path);
     await srv.close(); await follow?.stop();
     process.exit(code);
   };

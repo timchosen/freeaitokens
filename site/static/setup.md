@@ -42,7 +42,9 @@ Ask which tools they use. These commands need Node.js 20 or newer.
 |---|---|
 | Claude Code | `npx freeaitokens claude` (starts a session that uses free models) |
 | Codex | `npx freeaitokens codex` |
-| Gemini CLI | `npx freeaitokens gemini` |
+| Antigravity CLI | `npx freeaitokens agy` (Google's replacement for Gemini CLI; its settings file is set for the session and put back when it exits) |
+| Gemini CLI (deprecated by Google) | `npx freeaitokens gemini` |
+| OpenMausBot | `npx freeaitokens openmausbot`, then pick "OpenAI-compatible" in a bot's model picker |
 | OpenCode | `npx freeaitokens setup opencode`, then choose model `freeaitokens/free` |
 | Kilo Code CLI, Qwen Code, Goose, Aider | `npx freeaitokens kilo` / `qwen` / `goose` / `aider` |
 | Zed, JetBrains AI, VS Code | `npx freeaitokens setup zed` / `jetbrains` / `vscode` prints what to paste into settings |

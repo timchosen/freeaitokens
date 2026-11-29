@@ -51,6 +51,7 @@
   "note_qwen": "Qwen 的编程助手",
   "note_kilo": "开源编程助手",
   "note_aider": "在终端里结对编程",
+  "note_openmausbot": "在你自己电脑上运行的开源机器人",
   "prov_title": "服务商",
   "prov_lead": "每添加一家服务商，你的免费用量就更多。密钥保存在你电脑的钥匙串中。",
   "status_ready": "已就绪",

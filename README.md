@@ -28,7 +28,9 @@ The 7 billion figure adds up the free limits providers publish, counting 2,000 t
 |---|---|
 | Claude Code | `npx freeaitokens claude` (any Claude Code arguments work after it) |
 | Codex | `npx freeaitokens codex` |
-| Gemini CLI | `npx freeaitokens gemini` |
+| Antigravity CLI | `npx freeaitokens agy` (Google's replacement for Gemini CLI; its settings file is set for the session and put back when it exits) |
+| Gemini CLI (deprecated by Google) | `npx freeaitokens gemini` |
+| OpenMausBot | `npx freeaitokens openmausbot`, then pick "OpenAI-compatible" in a bot's model picker (`setup openmausbot` prints the app settings) |
 | OpenCode | `npx freeaitokens setup opencode`, then pick the model `freeaitokens/free` |
 | Kilo Code CLI, Qwen Code, Goose, Aider | `npx freeaitokens kilo` / `qwen` / `goose` / `aider` |
 | Zed, JetBrains AI, VS Code (Copilot custom endpoint) | `npx freeaitokens setup zed` / `jetbrains` / `vscode` prints what to paste |
