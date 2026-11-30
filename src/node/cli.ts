@@ -18,7 +18,7 @@ export const HELP = `freeaitokens: free AI from many providers' free tiers, on o
 Usage:
   freeaitokens                 Start the local endpoint and keep it running
   freeaitokens add             Add a free provider key (guided)
-  freeaitokens list            Show providers, key status and what is left today
+  freeaitokens list            Show provider ids, key status and what is left today
   freeaitokens remove <id>     Delete a stored key
   freeaitokens <tool> [args]   Run a tool on free models, this session only:
                                claude, codex, agy, gemini, kilo, qwen, goose,

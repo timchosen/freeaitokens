@@ -193,7 +193,7 @@ export function runList(catalogue: Provider[], keys: KeyStore, tracker: LimitTra
     // Without a key nothing is "left": show what adding one would give.
     if (status === 'not added') {
       const rpd = Math.max(0, ...prov.models.map((m) => m.limits?.rpd ?? 0));
-      return `${prov.name.padEnd(18)} ${status.padEnd(14)} ${rpd ? `up to ${rpd} free requests a day per model` : ''}`.trimEnd();
+      return `${prov.id.padEnd(12)} ${prov.name.padEnd(18)} ${status.padEnd(14)} ${rpd ? `up to ${rpd} free requests a day per model` : ''}`.trimEnd();
     }
     const left = prov.models.flatMap((m) => {
       if (!m.limits?.rpd) return [];
@@ -201,7 +201,7 @@ export function runList(catalogue: Provider[], keys: KeyStore, tracker: LimitTra
       const today = used && used.day[0] === Math.floor(tracker.now() / 86_400_000) * 86_400_000 ? used.day[1] : 0;
       return [`${m.id} ${m.limits.rpd - today} left today`];
     });
-    return `${prov.name.padEnd(18)} ${status.padEnd(14)} ${left.join(', ')}`.trimEnd();
+    return `${prov.id.padEnd(12)} ${prov.name.padEnd(18)} ${status.padEnd(14)} ${left.join(', ')}`.trimEnd();
   }
   return lines.join('\n');
 }
